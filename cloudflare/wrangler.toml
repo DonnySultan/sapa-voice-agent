@@ -1,0 +1,19 @@
+name = "sapa"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+GEMINI_MODEL = "gemini-3.1-flash-lite"
+
+[[durable_objects.bindings]]
+name = "SAPA"
+class_name = "SapaCore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SapaCore"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
