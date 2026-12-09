@@ -87,12 +87,12 @@ async function brainReply(env, session, userText, saveBooking) {
     session.history.push({ role: "model", parts: [{ text: fallback }] });
     return fallback;
   }
-  const model = env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   for (let hop = 0; hop < 3; hop++) {
     let res = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -103,9 +103,9 @@ async function brainReply(env, session, userText, saveBooking) {
           generationConfig: { temperature: 0.6, maxOutputTokens: 300 },
         }),
       });
-      if (res.ok || (res.status !== 503 && res.status !== 429) || attempt === 1) break;
-      console.warn("Gemini busy", res.status, "- retrying once");
-      await new Promise((r) => setTimeout(r, 1200));
+      if (res.ok || (res.status !== 503 && res.status !== 429) || attempt === 2) break;
+      console.warn("Gemini busy", res.status, "- retrying");
+      await new Promise((r) => setTimeout(r, attempt === 0 ? 700 : 1600));
     }
     if (!res.ok) {
       const detail = await res.text();
