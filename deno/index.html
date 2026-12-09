@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sapa — Bookings Dashboard</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 860px; padding: 0 1rem; color: #1c2333; }
+  h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+  p.sub { color: #5a6478; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #e3e7ef; font-size: .95rem; }
+  th { color: #5a6478; font-weight: 600; }
+  .empty { color: #5a6478; padding: 2rem 0; text-align: center; }
+  code { background: #eef1f7; padding: .1rem .35rem; border-radius: .3rem; }
+</style>
+</head>
+<body>
+<h1>Sapa Barbershop — phone bookings</h1>
+<p class="sub">Bookings captured by the Sapa voice agent from live phone calls. Refreshes every 5 seconds.</p>
+<div id="wrap"><p class="empty">Loading…</p></div>
+<script>
+  async function load() {
+    const res = await fetch('/api/bookings');
+    const rows = await res.json();
+    const wrap = document.getElementById('wrap');
+    if (!rows.length) {
+      wrap.innerHTML = '<p class="empty">No bookings yet. Call the number and book a haircut.</p>';
+      return;
+    }
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    wrap.innerHTML = '<table><thead><tr><th>Code</th><th>Customer</th><th>Service</th><th>When</th><th>Barber</th><th>Phone</th><th>Note</th></tr></thead><tbody>' +
+      rows.map((b) => '<tr><td><code>' + esc(b.id) + '</code></td><td>' + esc(b.customerName) + '</td><td>' + esc(b.service) + '</td><td>' + esc(b.dateTime) + '</td><td>' + esc(b.barber) + '</td><td>' + esc(b.callerPhone) + '</td><td>' + esc(b.note) + '</td></tr>').join('') +
+      '</tbody></table>';
+  }
+  load();
+  setInterval(load, 5000);
+</script>
+</body>
+</html>
