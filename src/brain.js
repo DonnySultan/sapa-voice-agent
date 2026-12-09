@@ -92,16 +92,22 @@ export class CallBrain {
     }
 
     for (let hop = 0; hop < 3; hop++) {
-      const res = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt() }] },
-          contents: this.history,
-          tools,
-          generationConfig: { temperature: 0.6, maxOutputTokens: 300 },
-        }),
-      });
+      let res = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        res = await fetch(GEMINI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt() }] },
+            contents: this.history,
+            tools,
+            generationConfig: { temperature: 0.6, maxOutputTokens: 300 },
+          }),
+        });
+        if (res.ok || (res.status !== 503 && res.status !== 429) || attempt === 1) break;
+        console.warn("Gemini busy", res.status, "- retrying once");
+        await new Promise((r) => setTimeout(r, 1200));
+      }
       if (!res.ok) {
         const detail = await res.text();
         console.error("Gemini error", res.status, detail.slice(0, 300));
@@ -114,7 +120,7 @@ export class CallBrain {
       const call = parts.find((p) => p.functionCall)?.functionCall;
       if (call?.name === "save_booking") {
         const args = call.args || {};
-        const record = saveBooking({
+        const record = await saveBooking({
           customerName: args.customerName || "",
           service: args.service || "",
           dateTime: args.dateTime || "",
